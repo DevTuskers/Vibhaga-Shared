@@ -477,7 +477,31 @@ const DOCUMENT_OBJ: CheckFn = obj([
 
 const DOCUMENT_CHECK: CheckFn = (v, path, ctx) => {
   const parsed = DOCUMENT_OBJ(v, path, ctx);
-  if (parsed === BAD) return BAD;
+  if (parsed === BAD) {
+    if (
+      typeof v === "object" &&
+      v !== null &&
+      !Array.isArray(v) &&
+      typeof (v as Record<string, unknown>).schemaVersion === "number" &&
+      Number.isInteger((v as Record<string, unknown>).schemaVersion) &&
+      ((v as Record<string, unknown>).schemaVersion as number) < 2 &&
+      Array.isArray((v as Record<string, unknown>).elements)
+    ) {
+      const elements = (v as Record<string, unknown>).elements as unknown[];
+      for (let i = 0; i < elements.length; i++) {
+        const el = elements[i];
+        if (
+          typeof el === "object" &&
+          el !== null &&
+          !Array.isArray(el) &&
+          (el as Record<string, unknown>).animate !== undefined
+        ) {
+          fail(ctx, [...path, "elements", i, "animate"], "animate requires schemaVersion 2");
+        }
+      }
+    }
+    return BAD;
+  }
   const doc = parsed as VddDocument;
   if (doc.schemaVersion < 2) {
     let ok = true;

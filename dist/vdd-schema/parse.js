@@ -423,8 +423,27 @@ const DOCUMENT_OBJ = obj([
 ]);
 const DOCUMENT_CHECK = (v, path, ctx) => {
     const parsed = DOCUMENT_OBJ(v, path, ctx);
-    if (parsed === BAD)
+    if (parsed === BAD) {
+        if (typeof v === "object" &&
+            v !== null &&
+            !Array.isArray(v) &&
+            typeof v.schemaVersion === "number" &&
+            Number.isInteger(v.schemaVersion) &&
+            v.schemaVersion < 2 &&
+            Array.isArray(v.elements)) {
+            const elements = v.elements;
+            for (let i = 0; i < elements.length; i++) {
+                const el = elements[i];
+                if (typeof el === "object" &&
+                    el !== null &&
+                    !Array.isArray(el) &&
+                    el.animate !== undefined) {
+                    fail(ctx, [...path, "elements", i, "animate"], "animate requires schemaVersion 2");
+                }
+            }
+        }
         return BAD;
+    }
     const doc = parsed;
     if (doc.schemaVersion < 2) {
         let ok = true;
