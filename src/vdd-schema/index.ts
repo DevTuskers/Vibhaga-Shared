@@ -24,4 +24,4 @@ export {
   paintRefusalReason,
   refusedPaintsIn,
 } from "./colors.js";
-export { a11yIssues } from "./a11y.js";
+export { a11yIssues, hasAnimations } from "./a11y.js";

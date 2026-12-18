@@ -68,6 +68,19 @@ const Stroke = z
 
 const Fill = z.object({ color: Color, opacity: z.number().min(0).max(1) }).partial();
 
+const AnimationType = z.enum(["draw", "fade", "pulse", "translate"]);
+const AnimationEasing = z.enum(["linear", "ease", "ease-in", "ease-out", "ease-in-out"]);
+const AnimationRepeat = z.union([z.literal("infinite"), z.number().int().min(1).max(100)]);
+const Animate = z.object({
+  type: AnimationType,
+  duration_ms: z.number().int().min(50).max(30_000),
+  delay_ms: z.number().int().min(0).max(60_000).optional(),
+  repeat: AnimationRepeat.optional(),
+  easing: AnimationEasing.optional(),
+  dx: z.number().min(-2000).max(2000).optional(),
+  dy: z.number().min(-2000).max(2000).optional(),
+});
+
 // Fields shared by every element (spec §4.3).
 const baseFields = {
   id: z.string().min(1),
@@ -78,6 +91,7 @@ const baseFields = {
   opacity: z.number().min(0).max(1).optional(),
   groupId: z.string().optional(),
   link: z.object({ refType: z.string(), refId: z.string() }).partial().optional(),
+  animate: Animate.optional(),
 };
 
 // --- Elements (spec §4.4–4.6) ------------------------------------------------
@@ -130,19 +144,33 @@ const Defaults = z
   })
   .partial();
 
-export const VddDocument = z.object({
-  schema: z.literal("vibhaga.diagram"),
-  schemaVersion: z.number().int(),
-  canvas: z.object({
-    width: z.number().positive(),
-    height: z.number().positive(),
-    background: Color.optional(),
-  }),
-  defaults: Defaults.optional(),
-  elements: z.array(VddElement),
-  a11y: z.object({ title: z.string(), description: z.string() }).partial().optional(),
-  meta: z.record(z.string(), z.unknown()).optional(),
-});
+export const VddDocument = z
+  .object({
+    schema: z.literal("vibhaga.diagram"),
+    schemaVersion: z.number().int(),
+    canvas: z.object({
+      width: z.number().positive(),
+      height: z.number().positive(),
+      background: Color.optional(),
+    }),
+    defaults: Defaults.optional(),
+    elements: z.array(VddElement),
+    a11y: z.object({ title: z.string(), description: z.string() }).partial().optional(),
+    meta: z.record(z.string(), z.unknown()).optional(),
+  })
+  .superRefine((doc, ctx) => {
+    if (doc.schemaVersion < 2) {
+      doc.elements.forEach((el, index) => {
+        if (el.animate !== undefined) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["elements", index, "animate"],
+            message: `elements.${index}.animate: animate requires schemaVersion 2`,
+          });
+        }
+      });
+    }
+  });
 
 export type VddDocument = z.infer<typeof VddDocument>;
 export type VddElement = z.infer<typeof VddElement>;
@@ -154,4 +182,4 @@ export function parseVdd(raw: unknown): VddDocument | null {
   return parsed.success ? parsed.data : null;
 }
 
-export const CURRENT_VDD_SCHEMA_VERSION = 1;
+export const CURRENT_VDD_SCHEMA_VERSION = 2;

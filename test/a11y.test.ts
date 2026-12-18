@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { a11yIssues, parseVddDocument } from "../src/vdd-schema/index.js";
+import { a11yIssues, hasAnimations, parseVddDocument } from "../src/vdd-schema/index.js";
 import { TRIANGLE } from "./fixtures/golden.js";
 
 const MIN_DOC = {
@@ -58,5 +58,22 @@ describe("a11yIssues", () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(a11yIssues(res.value).map((i) => i.path)).toEqual([["a11y", "title"]]);
+  });
+
+  it("detects animated elements and mentions motion in missing description message", () => {
+    const animated = {
+      schema: "vibhaga.diagram",
+      schemaVersion: 2,
+      canvas: { width: 100, height: 100 },
+      elements: [
+        { id: "c1", type: "circle", center: [50, 50], r: 20, animate: { type: "pulse", duration_ms: 800 } },
+      ],
+    };
+    const res = parseVddDocument(animated);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(hasAnimations(res.value)).toBe(true);
+    const issues = a11yIssues(res.value);
+    expect(issues.find((i) => i.path[1] === "description")?.message).toContain("animation");
   });
 });

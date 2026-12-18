@@ -227,3 +227,132 @@ describe("parseVddElement — the StudentPreview drop contract", () => {
     if (good.ok) expect("junk" in good.value).toBe(false);
   });
 });
+
+describe("VDD v2 declarative animations", () => {
+  const v2Base = {
+    schema: "vibhaga.diagram" as const,
+    schemaVersion: 2,
+    canvas: { width: 200, height: 140 },
+  };
+
+  it("accepts all four closed animation types with valid timing/easing/repeat/offset fields", () => {
+    const doc = {
+      ...v2Base,
+      elements: [
+        {
+          id: "l1",
+          type: "line",
+          points: [[10, 10], [180, 10]],
+          animate: { type: "draw", duration_ms: 800, delay_ms: 100, easing: "ease-out" },
+        },
+        {
+          id: "t1",
+          type: "text",
+          at: [100, 40],
+          value: "AB",
+          animate: { type: "fade", duration_ms: 400, delay_ms: 0, repeat: 1, easing: "linear" },
+        },
+        {
+          id: "c1",
+          type: "circle",
+          center: [100, 90],
+          r: 20,
+          animate: { type: "pulse", duration_ms: 1200, repeat: "infinite", easing: "ease-in-out" },
+        },
+        {
+          id: "r1",
+          type: "rect",
+          x: 20,
+          y: 60,
+          width: 30,
+          height: 20,
+          animate: { type: "translate", duration_ms: 900, delay_ms: 250, repeat: 3, easing: "ease-in", dx: 40, dy: -15 },
+        },
+      ],
+    };
+    const res = parseVddDocument(doc);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.schemaVersion).toBe(2);
+    expect(res.value.elements[0]?.animate).toEqual({
+      type: "draw",
+      duration_ms: 800,
+      delay_ms: 100,
+      easing: "ease-out",
+    });
+    expect(res.value.elements[2]?.animate?.repeat).toBe("infinite");
+    expect(res.value.elements[3]?.animate?.dx).toBe(40);
+    expect(res.value.elements[3]?.animate?.dy).toBe(-15);
+  });
+
+  it("keeps v1 documents without animate valid", () => {
+    const res = parseVddDocument(TRIANGLE);
+    expect(res.ok).toBe(true);
+    if (res.ok) expect(res.value.schemaVersion).toBe(1);
+  });
+
+  it("rejects animate on schemaVersion 1 documents", () => {
+    const res = parseVddDocument({
+      ...v2Base,
+      schemaVersion: 1,
+      elements: [
+        {
+          id: "c1",
+          type: "circle",
+          center: [50, 50],
+          r: 20,
+          animate: { type: "pulse", duration_ms: 800 },
+        },
+      ],
+    });
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.errors.map((e) => e.path)).toEqual([["elements", 0, "animate"]]);
+    }
+  });
+
+  it("rejects unknown animation types, raw CSS/script strings, and out-of-range timings", () => {
+    const bads = [
+      { type: "spin", duration_ms: 500 },
+      { type: "keyframes", duration_ms: 500 },
+      { type: "draw", duration_ms: 10 }, // < 50
+      { type: "draw", duration_ms: 30_001 }, // > 30_000
+      { type: "draw", duration_ms: 500.5 }, // non-int
+      { type: "fade", duration_ms: 500, delay_ms: -1 },
+      { type: "fade", duration_ms: 500, repeat: 0 },
+      { type: "fade", duration_ms: 500, repeat: "always" },
+      { type: "fade", duration_ms: 500, easing: "cubic-bezier(0,0,1,1)" },
+      { type: "translate", duration_ms: 500, dx: 5000 },
+    ];
+    for (const animate of bads) {
+      const res = parseVddDocument({
+        ...v2Base,
+        elements: [{ id: "e1", type: "circle", center: [50, 50], r: 10, animate }],
+      });
+      expect(res.ok, `expected reject for ${JSON.stringify(animate)}`).toBe(false);
+    }
+  });
+
+  it("strips unknown keys inside animate so no raw CSS/script properties survive", () => {
+    const res = parseVddDocument({
+      ...v2Base,
+      elements: [
+        {
+          id: "e1",
+          type: "circle",
+          center: [50, 50],
+          r: 10,
+          animate: {
+            type: "fade",
+            duration_ms: 500,
+            css: "animation: evil",
+            onload: "alert(1)",
+          },
+        },
+      ],
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.value.elements[0]?.animate).toEqual({ type: "fade", duration_ms: 500 });
+  });
+});

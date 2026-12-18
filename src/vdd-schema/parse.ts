@@ -314,6 +314,22 @@ const Link = obj([
   ["refType", str(), false],
   ["refId", str(), false],
 ]);
+const AnimationType = enm(["draw", "fade", "pulse", "translate"]);
+const AnimationEasing = enm(["linear", "ease", "ease-in", "ease-out", "ease-in-out"]);
+const AnimationRepeat: CheckFn = (v, path, ctx) => {
+  if (v === "infinite") return v;
+  if (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 100) return v;
+  return fail(ctx, path, 'expected "infinite" or an integer between 1 and 100');
+};
+const Animate = obj([
+  ["type", AnimationType, true],
+  ["duration_ms", num({ int: true, min: 50, max: 30_000 }), true],
+  ["delay_ms", num({ int: true, min: 0, max: 60_000 }), false],
+  ["repeat", AnimationRepeat, false],
+  ["easing", AnimationEasing, false],
+  ["dx", num({ min: -2000, max: 2000 }), false],
+  ["dy", num({ min: -2000, max: 2000 }), false],
+]);
 
 const BASE_FIELDS: Field[] = [
   ["id", str({ minLen: 1 }), true],
@@ -324,6 +340,7 @@ const BASE_FIELDS: Field[] = [
   ["opacity", Opacity01, false],
   ["groupId", str(), false],
   ["link", Link, false],
+  ["animate", Animate, false],
 ];
 
 const el = (type: string, extra: Field[]): CheckFn =>
@@ -448,7 +465,7 @@ const A11y = obj([
   ["description", str(), false],
 ]);
 
-const DOCUMENT_CHECK: CheckFn = obj([
+const DOCUMENT_OBJ: CheckFn = obj([
   ["schema", lit("vibhaga.diagram"), true],
   ["schemaVersion", num({ int: true }), true],
   ["canvas", Canvas, true],
@@ -457,6 +474,23 @@ const DOCUMENT_CHECK: CheckFn = obj([
   ["a11y", A11y, false],
   ["meta", rec, false],
 ]);
+
+const DOCUMENT_CHECK: CheckFn = (v, path, ctx) => {
+  const parsed = DOCUMENT_OBJ(v, path, ctx);
+  if (parsed === BAD) return BAD;
+  const doc = parsed as VddDocument;
+  if (doc.schemaVersion < 2) {
+    let ok = true;
+    for (let i = 0; i < doc.elements.length; i++) {
+      if (doc.elements[i]?.animate !== undefined) {
+        fail(ctx, [...path, "elements", i, "animate"], "animate requires schemaVersion 2");
+        ok = false;
+      }
+    }
+    if (!ok) return BAD;
+  }
+  return doc;
+};
 
 /* ── public API ──────────────────────────────────────────────────────────────── */
 

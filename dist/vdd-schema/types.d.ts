@@ -33,6 +33,18 @@ export type VddPoint = [number, number];
 export type VddStrokeStyle = "solid" | "dashed" | "dotted";
 export type VddAlign = "start" | "middle" | "end";
 export type VddBaseline = "top" | "middle" | "alphabetic";
+export type VddAnimationType = "draw" | "fade" | "pulse" | "translate";
+export type VddAnimationEasing = "linear" | "ease" | "ease-in" | "ease-out" | "ease-in-out";
+export type VddAnimationRepeat = "infinite" | number;
+export interface VddAnimate {
+    type: VddAnimationType;
+    duration_ms: number;
+    delay_ms?: number;
+    repeat?: VddAnimationRepeat;
+    easing?: VddAnimationEasing;
+    dx?: number;
+    dy?: number;
+}
 export interface VddStroke {
     color?: string;
     width?: number;
@@ -55,6 +67,7 @@ interface VddBase {
         refType?: string;
         refId?: string;
     };
+    animate?: VddAnimate;
 }
 export interface VddRect extends VddBase {
     type: "rect";
@@ -190,5 +203,6 @@ export interface VddDocument {
     };
     meta?: Record<string, unknown>;
 }
-export declare const CURRENT_VDD_SCHEMA_VERSION = 1;
+export declare const CURRENT_VDD_SCHEMA_VERSION = 2;
+export declare const SUPPORTED_VDD_SCHEMA_VERSIONS: readonly [1, 2];
 export {};

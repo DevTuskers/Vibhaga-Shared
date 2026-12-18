@@ -5,6 +5,10 @@
  * (every live figure predates the requirement), so this is a separate lint the caller
  * decides how to surface.
  */
+/** Returns true if at least one element in the document declares an animation. */
+export function hasAnimations(doc) {
+    return Array.isArray(doc.elements) && doc.elements.some((el) => el?.animate !== undefined);
+}
 /**
  * One `VddIssue` per missing-or-blank `a11y` field — `["a11y","title"]` and/or
  * `["a11y","description"]`. "Missing" covers an absent `a11y` object and a non-string
@@ -22,7 +26,9 @@ export function a11yIssues(doc) {
     if (typeof a11y?.description !== "string" || a11y.description.trim() === "") {
         issues.push({
             path: ["a11y", "description"],
-            message: "a11y.description: a real description is required",
+            message: hasAnimations(doc)
+                ? "a11y.description: a real description (including what the animation illustrates) is required"
+                : "a11y.description: a real description is required",
         });
     }
     return issues;
