@@ -7,6 +7,8 @@
  */
 import type { VddIssue } from "./parse.js";
 import type { VddDocument } from "./types.js";
+/** Returns true if at least one element in the document declares an animation. */
+export declare function hasAnimations(doc: VddDocument): boolean;
 /**
  * One `VddIssue` per missing-or-blank `a11y` field — `["a11y","title"]` and/or
  * `["a11y","description"]`. "Missing" covers an absent `a11y` object and a non-string

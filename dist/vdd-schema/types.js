@@ -29,4 +29,5 @@
  * raw anyway. Both apps neutralise; the AUTHOR (never the student) is told which value was dropped,
  * via `refusedPaintsIn`. See `./colors.ts`.
  */
-export const CURRENT_VDD_SCHEMA_VERSION = 1;
+export const CURRENT_VDD_SCHEMA_VERSION = 2;
+export const SUPPORTED_VDD_SCHEMA_VERSIONS = [1, 2];

@@ -7,4 +7,4 @@
 export * from "./types.js";
 export { parseVddDocument, parseVddElement, parseVdd, type VddIssue, type VddResult, } from "./parse.js";
 export { isSafeColor, FETCHING_NOTATIONS, fetchingNotationIn, safeColor, safeCanvasBackground, PAINT_FIELDS, type RefusedPaint, paintRefusalReason, refusedPaintsIn, } from "./colors.js";
-export { a11yIssues } from "./a11y.js";
+export { a11yIssues, hasAnimations } from "./a11y.js";
